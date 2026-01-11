@@ -1,54 +1,110 @@
 import '../css/style.css';
 import goblinImage from '../assets/goblin.png';
 
-const gameContainer = document.getElementById('game');
-const gridSize = 4;
-let currentCellIndex = null;
+class Grid {
+  constructor(container) {
+    this.container = container;
+    this.cells = [];
+    this.createGrid();
+  }
 
-function createGrid() {
-  for (let i = 0; i < gridSize * gridSize; i += 1) {
-    const cell = document.createElement('div');
-    cell.className = 'cell';
-    cell.dataset.index = i;
-    gameContainer.appendChild(cell);
+  createGrid() {
+    for (let i = 0; i < 16; i += 1) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.index = i;
+      this.container.appendChild(cell);
+      this.cells.push(cell);
+    }
   }
 }
 
-function createCharacter() {
-  const img = document.createElement('img');
-  img.src = goblinImage;
-  img.alt = 'Character';
-  img.className = 'character';
-  return img;
+class Goblin {
+  constructor(grid, onClick, onMiss) {
+    this.grid = grid;
+    this.onClick = onClick;
+    this.onMiss = onMiss;
+    this.currentCell = null;
+    this.timeout = null;
+  }
+
+  move() {
+    this.remove();
+    const randomIndex = Math.floor(Math.random() * this.grid.cells.length);
+    this.currentCell = this.grid.cells[randomIndex];
+    const img = document.createElement('img');
+    img.src = goblinImage;
+    img.alt = 'Goblin';
+    img.className = 'character';
+    img.addEventListener('click', () => {
+      this.onClick();
+      clearTimeout(this.timeout);
+      this.remove();
+      this.timeout = setTimeout(() => this.move(), 1000);
+    });
+    this.currentCell.appendChild(img);
+    this.timeout = setTimeout(() => {
+      this.onMiss();
+      this.move();
+    }, 1000);
+  }
+
+  remove() {
+    if (this.currentCell && this.currentCell.firstChild) {
+      this.currentCell.removeChild(this.currentCell.firstChild);
+    }
+    this.currentCell = null;
+  }
 }
 
-function placeCharacterRandomly(character) {
-  const cells = document.querySelectorAll('.cell');
-  const randomIndex = Math.floor(Math.random() * cells.length);
-  cells[randomIndex].appendChild(character);
-  currentCellIndex = randomIndex;
+class Game {
+  constructor() {
+    this.score = 0;
+    this.misses = 0;
+    this.gameOver = false;
+    this.grid = new Grid(document.getElementById('game'));
+    this.goblin = new Goblin(this.grid, this.onScore.bind(this), this.onMiss.bind(this));
+    this.scoreEl = document.getElementById('score');
+    this.missesEl = document.getElementById('misses');
+    this.interval = null;
+    this.start();
+  }
+
+  start() {
+    this.goblin.move();
+  }
+
+  onScore() {
+    this.score += 1;
+    this.updateDisplay();
+  }
+
+  onMiss() {
+    this.misses += 1;
+    this.updateDisplay();
+    if (this.misses >= 5) {
+      this.endGame();
+    }
+  }
+
+  endGame() {
+    clearInterval(this.interval);
+    alert(`Игра окончена! Счёт: ${this.score}`);
+    this.reset();
+  }
+
+  reset() {
+    this.score = 0;
+    this.misses = 0;
+    this.gameOver = false;
+    this.updateDisplay();
+    this.start();
+  }
+
+  updateDisplay() {
+    this.scoreEl.textContent = `Счет: ${this.score}`;
+    this.missesEl.textContent = `Пропуски: ${this.misses}`;
+  }
 }
 
-function moveCharacter() {
-  const cells = document.querySelectorAll('.cell');
-  const character = document.querySelector('.character');
-  if (!character) return;
-
-  let newIndex;
-  do {
-    newIndex = Math.floor(Math.random() * cells.length);
-  } while (newIndex === currentCellIndex);
-
-  cells[newIndex].appendChild(character);
-  currentCellIndex = newIndex;
-}
-
-function initGame() {
-  createGrid();
-  const character = createCharacter();
-  placeCharacterRandomly(character);
-
-  setInterval(moveCharacter, 2000);
-}
-
-initGame();
+new Game();

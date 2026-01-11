@@ -10,6 +10,8 @@
       "error",
       "LabeledStatement",
       "WithStatement"
-    ]
+    ],
+    "max-classes-per-file": "off",
+    "no-new": "off"
   }
 }

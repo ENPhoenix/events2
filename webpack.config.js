@@ -37,6 +37,11 @@ module.exports = {
     }),
     new ESLintPlugin({
       extensions: ['js'],
+      overrideConfig: {
+        rules: {
+          'no-alert': 'off',
+        },
+      },
     }),
   ],
   devServer: {

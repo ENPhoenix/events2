@@ -6,6 +6,12 @@ body {
     height: 100vh;
     margin: 0;
     background-color: #f0f0f0;
+    cursor: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect x="10" y="2" width="4" height="12" fill="brown"/><rect x="8" y="14" width="8" height="4" fill="gray"/></svg>'), auto;
+}
+
+#score, #misses {
+    font-size: 18px;
+    margin: 10px;
 }
 
 #game {
