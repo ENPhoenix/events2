@@ -48,6 +48,9 @@ typings/
 # Optional eslint cache
 .eslintcache
 
+# npm lock file (since using Yarn)
+package-lock.json
+
 # Optional REPL history
 .node_repl_history
 

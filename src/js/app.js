@@ -1,6 +1,9 @@
 import '../css/style.css';
 import goblinImage from '../assets/goblin.png';
 
+const GRID_SIZE = 16;
+const MAX_MISSES = 5;
+
 class Grid {
   constructor(container) {
     this.container = container;
@@ -9,28 +12,37 @@ class Grid {
   }
 
   createGrid() {
-    for (let i = 0; i < 16; i += 1) {
+    for (let i = 0; i < GRID_SIZE; i += 1) {
       const cell = document.createElement('div');
       cell.className = 'cell';
       cell.dataset.index = i;
-      this.container.appendChild(cell);
+      this.container.append(cell);
       this.cells.push(cell);
     }
   }
 }
 
 class Goblin {
-  constructor(grid, onClick, onMiss) {
+  constructor(grid, onClick, onTimeout, game) {
     this.grid = grid;
     this.onClick = onClick;
-    this.onMiss = onMiss;
+    this.onTimeout = onTimeout;
+    this.game = game; // Сохраняем ссылку на игру
     this.currentCell = null;
     this.timeout = null;
+    this.previousIndex = -1;
   }
 
   move() {
+    // Проверка на завершение игры перед перемещением
+    if (this.game && this.game.gameOver) return;
+
     this.remove();
-    const randomIndex = Math.floor(Math.random() * this.grid.cells.length);
+    let randomIndex;
+    do {
+      randomIndex = Math.floor(Math.random() * this.grid.cells.length);
+    } while (randomIndex === this.previousIndex);
+    this.previousIndex = randomIndex;
     this.currentCell = this.grid.cells[randomIndex];
     const img = document.createElement('img');
     img.src = goblinImage;
@@ -40,18 +52,24 @@ class Goblin {
       this.onClick();
       clearTimeout(this.timeout);
       this.remove();
-      this.timeout = setTimeout(() => this.move(), 1000);
+      // Проверка перед следующим перемещением
+      if (!this.game.gameOver) {
+        this.move();
+      }
     });
-    this.currentCell.appendChild(img);
+    this.currentCell.append(img);
     this.timeout = setTimeout(() => {
-      this.onMiss();
-      this.move();
+      this.onTimeout();
+      // Проверка перед следующим перемещением
+      if (!this.game.gameOver) {
+        this.move();
+      }
     }, 1000);
   }
 
   remove() {
     if (this.currentCell && this.currentCell.firstChild) {
-      this.currentCell.removeChild(this.currentCell.firstChild);
+      this.currentCell.firstChild.remove();
     }
     this.currentCell = null;
   }
@@ -63,10 +81,19 @@ class Game {
     this.misses = 0;
     this.gameOver = false;
     this.grid = new Grid(document.getElementById('game'));
-    this.goblin = new Goblin(this.grid, this.onScore.bind(this), this.onMiss.bind(this));
+    // Передаем this (игру) в конструктор Goblin
+    this.goblin = new Goblin(
+      this.grid,
+      this.onScore.bind(this),
+      this.onTimeout.bind(this),
+      this,
+    );
     this.scoreEl = document.getElementById('score');
     this.missesEl = document.getElementById('misses');
-    this.interval = null;
+    this.modal = document.getElementById('modal');
+    this.modalMessage = document.getElementById('modal-message');
+    this.restartBtn = document.getElementById('restart-btn');
+    this.restartBtn.addEventListener('click', this.reset.bind(this));
     this.start();
   }
 
@@ -79,25 +106,31 @@ class Game {
     this.updateDisplay();
   }
 
-  onMiss() {
+  onTimeout() {
+    // Проверка на завершение игры
+    if (this.gameOver) return;
     this.misses += 1;
     this.updateDisplay();
-    if (this.misses >= 5) {
+    if (this.misses >= MAX_MISSES) {
       this.endGame();
     }
   }
 
   endGame() {
-    clearInterval(this.interval);
-    alert(`Игра окончена! Счёт: ${this.score}`);
-    this.reset();
+    this.gameOver = true;
+    clearTimeout(this.goblin.timeout);
+    this.modalMessage.textContent = `Игра окончена! Счёт: ${this.score}`;
+    this.modal.style.display = 'block';
   }
 
   reset() {
     this.score = 0;
     this.misses = 0;
     this.gameOver = false;
+    clearTimeout(this.goblin.timeout);
+    this.goblin.remove();
     this.updateDisplay();
+    this.modal.style.display = 'none';
     this.start();
   }
 
